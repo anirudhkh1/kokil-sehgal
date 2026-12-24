@@ -9,7 +9,7 @@ Portfolio site for Kokil Sehgal, brand and communication designer. It's a plain 
 public/                    <- everything here is the live website
   index.html               <- home page text, links, SEO tags
   work/<project>/          <- one page per project (generated, don't edit by hand)
-  media/                   <- web-size project images and videos (generated, NOT in git yet)
+  media/                   <- web-size project images and videos (generated, commit it)
   css/styles.css           <- all styling (colours are variables at the top)
   js/main.js               <- folding carton, looping clips, image viewer, contact form
   images/                  <- portraits, website screenshots, carton artwork
@@ -36,11 +36,10 @@ vercel.json                <- tells Vercel to serve public/, adds cache + securi
 - **Folding carton:** `python scripts/build_carton.py` rebuilds its five designs from the print PDFs.
 - **Portraits, icons, share image:** replace the file in `source/`, then run `python scripts/build_assets.py`.
 
-## Before deploying: where the project images live
+## Project images
 
-`public/media/` (about 30 MB) is in `.gitignore`, so a deploy from GitHub would show
-no project images yet. Either remove that line and commit the folder, or upload it to a
-file host and set `MEDIA_BASE` in `scripts/build_work.py`, then re-run the script.
+`public/media/` (about 30 MB) is committed and deployed with the site. After running
+`build_work.py`, commit any changes in that folder too, or new images won't show up live.
 
 ## Client previews
 
