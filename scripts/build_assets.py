@@ -76,7 +76,7 @@ def build_photos() -> None:
 
 
 def build_icons(browser: str) -> None:
-    """The 'KS' monogram (source/icon.html) at every size browsers ask for."""
+    """The 'K' monogram (source/icon.html) at every size browsers ask for."""
     im = screenshot(browser, ROOT / "source" / "icon.html", 512, 512)
     im.save(PUBLIC / "icon-512.png", optimize=True)
     im.resize((192, 192), Image.LANCZOS).save(PUBLIC / "icon-192.png", optimize=True)

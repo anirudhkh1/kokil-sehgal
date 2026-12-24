@@ -4,3 +4,11 @@ Thumbs.db
 __pycache__/
 *.pyc
 node_modules/
+
+# Original artwork and personal files: never commit
+extracted/
+Kokil_Sehgal_Resume.pdf
+short_bio.txt
+
+# Built by scripts/build_work.py. Remove this line once we decide where images are hosted
+public/media/

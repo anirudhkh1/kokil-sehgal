@@ -1,56 +1,46 @@
 # kokilsehgal.com
 
-Portfolio site for Kokil Sehgal, brand and web designer. It's a plain static site
+Portfolio site for Kokil Sehgal, brand and communication designer. It's a plain static site
 (HTML, CSS and a little JavaScript) with no framework and no build step, hosted on Vercel.
 
 ## Folder structure
 
 ```
-public/                  ← everything here is the live website
-  index.html             ← all page content (text, links, FAQ, SEO tags)
-  404.html               ← "page not found" page
-  css/styles.css         ← all styling (colors are variables at the top)
-  js/main.js             ← scroll fade-in, FAQ, contact form, footer year
-  fonts/                 ← self-hosted Newsreader + Instrument Sans
-  images/                ← optimised WebP photos (generated, don't edit by hand)
-  og-image.jpg           ← preview image when the link is shared (generated)
-  favicon.*, icon-*.png, apple-touch-icon.png   ← icons (generated)
-  robots.txt, sitemap.xml, site.webmanifest
-source/                  ← originals, NOT deployed
-  images/                ← full-size photos
-  og-image.html          ← template for og-image.jpg
-  icon.html              ← template for the KS icons
-  legacy/                ← the old single-file export, for reference only
-scripts/build_assets.py  ← regenerates images/, icons and og-image.jpg
-vercel.json              ← tells Vercel to serve public/, adds cache + security headers
+public/                    <- everything here is the live website
+  index.html               <- home page text, links, SEO tags
+  work/<project>/          <- one page per project (generated, don't edit by hand)
+  media/                   <- web-size project images and videos (generated, NOT in git yet)
+  css/styles.css           <- all styling (colours are variables at the top)
+  js/main.js               <- folding carton, looping clips, image viewer, contact form
+  images/                  <- portraits, website screenshots, carton artwork
+  fonts/                   <- Mona Sans (site) and Newsreader + Instrument Sans (client previews)
+extracted/                 <- finished artwork the site is built from, NOT in git
+scripts/work_content.py    <- the words and file list for every project: edit this
+scripts/build_work.py      <- builds media/, work/ and the home page tiles
+scripts/build_assets.py    <- rebuilds portraits, icons and og-image.jpg
+source/                    <- originals and templates for build_assets.py, not deployed
+vercel.json                <- tells Vercel to serve public/, adds cache + security headers
 ```
 
 ## Editing content
 
-Open `public/index.html` and change the text directly. Each section is marked with
-a comment (`<!-- Services -->`, `<!-- Work -->`, and so on).
+- **Home page:** change the text in `public/index.html`. Leave the parts between the
+  `<!-- work:... -->` markers alone, the script fills those in.
+- **Projects:** edit `scripts/work_content.py`, then run:
+  ```
+  pip install "Pillow>=11.3" pymupdf      (ffmpeg is also needed, for the GIFs)
+  python scripts/build_work.py
+  ```
+  Images that are already built are skipped, so this takes seconds.
+- **Contact details:** the email address is in `index.html`, `js/main.js` and `scripts/build_work.py`.
+- **Folding carton:** `python scripts/build_carton.py` rebuilds its five designs from the print PDFs.
+- **Portraits, icons, share image:** replace the file in `source/`, then run `python scripts/build_assets.py`.
 
-- **FAQ:** each question is a `<details>` block. If you change a question or answer,
-  also update the matching entry in the `FAQPage` JSON-LD near the top of the file,
-  so Google sees the same text.
-- **Contact details:** the email address appears in `index.html` and `js/main.js` (`EMAIL`).
+## Before deploying: where the project images live
 
-## Changing or adding photos
-
-1. Put the new full-size image in `source/images/` with the same file name
-   (`kokil-hero.png`, `kokil-about.png`, `work-*.png`). Photos are cropped to
-   4:5 (hero), 1:1 (about) and 4:3 (work).
-2. Run:
-   ```
-   pip install Pillow
-   python scripts/build_assets.py
-   ```
-   This writes resized WebP files to `public/images/` and rebuilds the icons and
-   `og-image.jpg` (that step needs Chrome or Edge installed).
-
-To add a new project to "Selected work", add its image to `IMAGES` in
-`scripts/build_assets.py`, run the script, then copy one of the `<article class="project">`
-blocks in `index.html`.
+`public/media/` (about 30 MB) is in `.gitignore`, so a deploy from GitHub would show
+no project images yet. Either remove that line and commit the folder, or upload it to a
+file host and set `MEDIA_BASE` in `scripts/build_work.py`, then re-run the script.
 
 ## Client previews
 
@@ -78,8 +68,7 @@ the homepage. Anyone with the link can still open it.
 ## Preview locally
 
 ```
-cd public
-python -m http.server 8000
+python scripts/serve.py
 ```
 Then open http://localhost:8000.
 
