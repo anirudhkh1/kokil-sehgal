@@ -35,7 +35,7 @@ vercel.json                <- tells Vercel to serve public/, adds cache + securi
   page is `HOME_ROWS` at the bottom of that file.
 - **Removing or renaming a project:** also delete its old folder in `public/work/`, and add a
   redirect in `vercel.json` so old links keep working.
-- **Results (₹0 to ₹100 crore and so on):** in `index.html` (the `proof` list and the Bombae intro)
+- **Results (₹100 crore a year and so on):** in `index.html` (the `proof` list and the Bombae intro)
   and as `"result"` on the email project in `scripts/work_content.py`.
 - **Contact details:** the email address is in `index.html`, `js/main.js` and `scripts/build_work.py`.
 - **Resume:** the download button serves `public/Kokil-Sehgal-Resume.pdf`. Replace that file, keeping the name.

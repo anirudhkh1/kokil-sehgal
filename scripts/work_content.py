@@ -169,9 +169,9 @@ PROJECTS = [
         "title": "Email and CRM",
         "brand": "Bombae",
         "made": "Newsletters, journeys, WhatsApp",
-        "summary": "Revenue from emails with a voice, including the ones nobody designs.",
+        "summary": "CRM revenue, grown with emails that have a voice.",
         "intro": "Order updates and cart reminders are easy to leave plain. These got the same care as the campaigns, alongside two regular newsletters: Bombae Times and Monday Masterclass.",
-        "result": ("₹0 to ₹15 lakh a month", "in revenue from Bombae's email and CRM."),
+        "result": ("₹0 to ₹15 lakh a month", "in revenue from Bombae's CRM."),
         "cover": {"src": MAIL + "Year end sale/Year-end-sale.gif", "alt": "Bombae year end sale email"},
         "sections": [
             {"title": "Order journey", "text": "Cart reminder, order confirmed and order shipped, set in an old desktop interface.",
