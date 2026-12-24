@@ -165,11 +165,23 @@
       if (!form.reportValidity()) return;
       var f = new FormData(form);
       var name = (f.get('name') || '').toString().trim();
-      var body = 'Name: ' + name + '\nEmail: ' + f.get('email') + '\nWhat I need: ' + (f.get('need') || '-') + '\n\n' + (f.get('message') || '');
+      var body = 'Name: ' + name + '\nEmail: ' + f.get('email') + '\nAbout: ' + (f.get('need') || '-') + '\n\n' + (f.get('message') || '');
       window.location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Hello from ' + (name || 'your website')) + '&body=' + encodeURIComponent(body);
       $('#form-note').hidden = false;
     });
   }
+
+  /* ---- Copy email ----------------------------------------------------------- */
+  $$('[data-copy]').forEach(function (b) {
+    if (!navigator.clipboard) return;
+    var label = b.textContent;
+    b.hidden = false;
+    b.setAttribute('aria-live', 'polite');
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(b.dataset.copy).then(function () { b.textContent = 'Email copied'; }, function () { b.textContent = 'Could not copy'; })
+        .then(function () { setTimeout(function () { b.textContent = label; }, 2500); });
+    });
+  });
 
   var year = $('#year');
   if (year) year.textContent = new Date().getFullYear();

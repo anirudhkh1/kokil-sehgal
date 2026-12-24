@@ -31,8 +31,14 @@ vercel.json                <- tells Vercel to serve public/, adds cache + securi
   pip install "Pillow>=11.3" pymupdf      (ffmpeg is also needed, for the GIFs)
   python scripts/build_work.py
   ```
-  Images that are already built are skipped, so this takes seconds.
+  Images that are already built are skipped, so this takes seconds. The order on the home
+  page is `HOME_ROWS` at the bottom of that file.
+- **Removing or renaming a project:** also delete its old folder in `public/work/`, and add a
+  redirect in `vercel.json` so old links keep working.
+- **Results (₹0 to ₹100 crore and so on):** in `index.html` (the `proof` list and the Bombae intro)
+  and as `"result"` on the email project in `scripts/work_content.py`.
 - **Contact details:** the email address is in `index.html`, `js/main.js` and `scripts/build_work.py`.
+- **Resume:** the download button serves `public/Kokil-Sehgal-Resume.pdf`. Replace that file, keeping the name.
 - **Folding carton:** `python scripts/build_carton.py` rebuilds its five designs from the print PDFs.
 - **Portraits, icons, share image:** replace the file in `source/`, then run `python scripts/build_assets.py`.
 

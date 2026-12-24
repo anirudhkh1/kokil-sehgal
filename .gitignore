@@ -7,5 +7,5 @@ node_modules/
 
 # Original artwork and personal files: never commit
 extracted/
-Kokil_Sehgal_Resume.pdf
+/Kokil_Sehgal_Resume*.pdf
 short_bio.txt

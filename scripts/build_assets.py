@@ -41,7 +41,6 @@ IMAGES = {
     "kokil-about":        (1 / 1, 0.40, [460, 690, 920]),
     "work-code-and-debug": (4 / 3, 0.50, [600, 900, 1200]),
     "work-baker-assist":   (4 / 3, 0.50, [600, 900, 1200]),
-    "work-nehal-smart-qr": (4 / 3, 0.50, [600, 900, 1200]),
 }
 
 

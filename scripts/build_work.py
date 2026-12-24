@@ -64,7 +64,8 @@ def load(item: dict) -> Image.Image:
         r = page.rect
         if crop:
             r = pymupdf.Rect(r.width * crop[0], r.height * crop[1], r.width * crop[2], r.height * crop[3])
-        zoom = 1500 / r.width
+        # Flat scans ("page_px") are read at their own size; vector pages are drawn sharp.
+        zoom = item["page_px"] / page.rect.width if "page_px" in item else 1500 / r.width
         px = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=r, alpha=False)
         return Image.frombytes("RGB", (px.width, px.height), px.samples)
     im = Image.open(path)
@@ -160,24 +161,51 @@ def media_row(folder: str, row, alt: str) -> str:
     return f'    <div class="row row--{len(items)}{solo}">\n' + "\n".join(cells) + "\n    </div>"
 
 
+def all_sections(p: dict) -> list:
+    return p["sections"] if "sections" in p else [s for part in p["parts"] for s in part["sections"]]
+
+
+def tile_ratio(p: dict) -> float:
+    if "pair" in p:
+        return sum(ratio(p["slug"], norm(x["cover"])) for x in p["pair"])
+    return ratio(p["slug"], norm(p["cover"]))
+
+
+def pair_tile(p: dict, total: float) -> str:
+    """One tile with a picture for each part of the project, e.g. the two razor ranges."""
+    r = tile_ratio(p)
+    links = []
+    for x in p["pair"]:
+        c = norm(x["cover"])
+        share = ratio(p["slug"], c)
+        sizes = f"(min-width: 760px) {round(100 * share / total)}vw, 50vw"
+        links.append(f'            <a href="/work/{p["slug"]}#{x["to"]}" style="--r:{share:.4f}">{picture(p["slug"], c, c["alt"], sizes)}<strong>{escape(x["label"])}</strong><span>{escape(x["note"])}</span></a>')
+    return (f'        <article class="tile tile--pair" style="--r:{r:.4f}">\n          <h4><a href="/work/{p["slug"]}">{escape(p["title"])}</a></h4>\n          <div class="tile__pair">\n' + "\n".join(links) +
+            '\n          </div>\n        </article>')
+
+
 def home_row(slugs, by_slug) -> str:
     projects = [by_slug[s] for s in slugs]
-    total = sum(ratio(p["slug"], norm(p["cover"])) for p in projects)
+    total = sum(tile_ratio(p) for p in projects)
     out = []
     # On phones portrait covers sit in pairs; an odd one out goes full width.
-    narrow = [p["slug"] for p in projects if ratio(p["slug"], norm(p["cover"])) < 0.9]
+    narrow = [p["slug"] for p in projects if "pair" not in p and ratio(p["slug"], norm(p["cover"])) < 0.9]
     lone = narrow[-1] if len(narrow) % 2 else None
     for p in projects:
+        if "pair" in p:
+            out.append(pair_tile(p, total))
+            continue
         c = norm(p["cover"])
         r = ratio(p["slug"], c)
         sizes = f"(min-width: 760px) {round(100 * r / total)}vw, {'100vw' if r >= 1 else '50vw'}"
         cls = "tile" + (" tile--tall" if c.get("tall") else "") + (" tile--wide" if r > 1.5 else "") + (" tile--narrow" if r < 0.9 else "") + (" tile--lone" if p["slug"] == lone else "")
+        result = f'          <p class="tile__result">{escape(p["result"][0])}</p>\n' if "result" in p else ""
         out.append(
             f'        <article class="{cls}" style="--r:{r:.4f}">\n'
             f'          <a href="/work/{p["slug"]}">\n'
             f'            <span class="tile__frame">{picture(p["slug"], c, c["alt"], sizes)}</span>\n'
             f'            <h4>{escape(p["title"])}</h4>\n'
-            f'          </a>\n'
+            f'          </a>\n{result}'
             f'          <p>{escape(p["summary"])}</p>\n'
             f'        </article>')
     return '      <div class="tiles">\n' + "\n".join(out) + "\n      </div>"
@@ -190,11 +218,11 @@ HEADER = """<a class="skip-link" href="#main">Skip to content</a>
     <a class="brand" href="/">Kokil Sehgal</a>
     <ul class="nav-links">
       <li><a href="/#work">Work</a></li>
-      <li><a href="/#services">What I do</a></li>
       <li><a href="/#experience">Experience</a></li>
+      <li><a href="/#services">What I do</a></li>
       <li><a href="/#about">About</a></li>
-      <li><a href="/#contact">Contact</a></li>
     </ul>
+    <a class="nav-cta" href="/#contact">Contact me</a>
   </nav>
 </header>"""
 
@@ -210,6 +238,12 @@ FOOTER = """<footer class="site-footer">
 </footer>"""
 
 
+def section_html(slug: str, s: dict, sid: str, tag: str) -> str:
+    text = f'<p>{escape(s["text"])}</p>' if s["text"] else ""
+    rows = "\n".join(media_row(slug, r, s["alt"]) for r in s["rows"])
+    return (f'  <section class="wrap case-section" aria-labelledby="{sid}">\n    <div class="case-section__head"><{tag} id="{sid}">{escape(s["title"])}</{tag}>{text}</div>\n{rows}\n  </section>')
+
+
 def page(p: dict, nxt: dict) -> str:
     slug = p["slug"]
     cover = norm(p["cover"])
@@ -217,10 +251,17 @@ def page(p: dict, nxt: dict) -> str:
     og = f'{SITE}{MEDIA_BASE}/{slug}/{key(cover)}-{m["widths"][-1]}.webp'
     title = f'{p["title"]} | Kokil Sehgal'
     sections = []
-    for i, s in enumerate(p["sections"]):
-        text = f'<p>{escape(s["text"])}</p>' if s["text"] else ""
-        rows = "\n".join(media_row(slug, r, s["alt"]) for r in s["rows"])
-        sections.append(f'  <section class="wrap case-section" aria-labelledby="s{i}">\n    <div class="case-section__head"><h2 id="s{i}">{escape(s["title"])}</h2>{text}</div>\n{rows}\n  </section>')
+    jump = ""
+    if "parts" in p:
+        links = "".join(f'<li><a href="#{part["id"]}">{escape(part["title"])}</a></li>' for part in p["parts"])
+        jump = f'\n      <ul class="jump" aria-label="On this page">{links}</ul>'
+        for part in p["parts"]:
+            sections.append(f'  <section id="{part["id"]}" class="part" aria-labelledby="{part["id"]}-h">\n  <div class="wrap part__head"><h2 id="{part["id"]}-h">{escape(part["title"])}</h2><p>{escape(part["intro"])}</p></div>')
+            sections += [section_html(slug, s, f'{part["id"]}-{i}', "h3") for i, s in enumerate(part["sections"])]
+            sections.append("  </section>")
+    else:
+        sections = [section_html(slug, s, f"s{i}", "h2") for i, s in enumerate(p["sections"])]
+    result = f'\n      <p class="result"><strong>{escape(p["result"][0])}</strong> {escape(p["result"][1])}</p>' if "result" in p else ""
     brand = f'<div><dt>Brand</dt><dd>{escape(p["brand"])}</dd></div>' if p["brand"] != p["title"] else ""
     ld = json.dumps({"@context": "https://schema.org", "@type": "CreativeWork", "name": p["title"],
                      "description": p["summary"], "url": f"{SITE}/work/{slug}", "image": og,
@@ -258,7 +299,7 @@ def page(p: dict, nxt: dict) -> str:
   <div class="wrap case-head">
     <h1>{escape(p["title"])}</h1>
     <div class="case-head__text">
-      <p class="case-head__intro">{escape(p["intro"])}</p>
+      <p class="case-head__intro">{escape(p["intro"])}</p>{result}{jump}
       <dl class="facts">{brand}<div><dt>What I made</dt><dd>{escape(p["made"])}</dd></div></dl>
     </div>
   </div>
@@ -267,7 +308,7 @@ def page(p: dict, nxt: dict) -> str:
   <nav class="next" aria-label="More work">
     <div class="wrap next__inner">
       <a class="next__link" href="/work/{nxt["slug"]}"><span>Next project</span><strong>{escape(nxt["title"])}</strong></a>
-      <a class="next__all" href="/#work">All work</a>
+      <p class="next__more"><a class="btn" href="/#contact">Contact me</a> <a href="/#work">All work</a></p>
     </div>
   </nav>
 </main>
@@ -289,7 +330,7 @@ def replace_block(html: str, name: str, content: str) -> str:
 def main() -> None:
     jobs, seen = [], set()
     for p in PROJECTS:
-        for item in [p["cover"], *(i for s in p["sections"] for r in s["rows"] for i in r)]:
+        for item in [p["cover"], *(x["cover"] for x in p.get("pair", [])), *(i for s in all_sections(p) for r in s["rows"] for i in r)]:
             item = norm(item)
             ref = (p["slug"], key(item))
             if ref not in seen:
